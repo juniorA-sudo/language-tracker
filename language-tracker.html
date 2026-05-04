@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Language Tracker">
+    <meta name="theme-color" content="#667eea">
+    <title>Language & Bible Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-ingles: #667eea;
+            --primary-aleman: #f093fb;
+            --primary-biblico: #13c5a1;
+            --safe-area-inset-top: env(safe-area-inset-top, 0px);
+            --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-top: var(--safe-area-inset-top);
+            padding-bottom: var(--safe-area-inset-bottom);
+            position: fixed;
+            overflow: hidden;
+        }
+
+        body {
+            overflow-y: auto;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding-top: 10px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .plan-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .plan-btn {
+            padding: 16px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .plan-btn.active {
+            border-color: white;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .plan-btn .icon {
+            font-size: 1.8rem;
+            margin-bottom: 6px;
+        }
+
+        .plan-btn .title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .plan-btn .count {
+            font-size: 0.75rem;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+
+        .progress-card {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-icon {
+            width: 32px;
+            height: 32px;
+            margin: 0 auto 8px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .progress-text {
+            font-size: 0.85rem;
+            color: #666;
+            text-align: right;
+        }
+
+        .weeks-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .week-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .week-card.completed {
+            border-color: var(--color-primary);
+            background: rgba(19, 197, 161, 0.08);
+            box-shadow: 0 10px 30px rgba(19, 197, 161, 0.15);
+        }
+
+        .week-card.completed[data-lang="ingles"] {
+            border-color: var(--primary-ingles);
+            background: rgba(102, 126, 234, 0.08);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.15);
+        }
+
+        .week-card.completed[data-lang="aleman"] {
+            border-color: var(--primary-aleman);
+            background: rgba(240, 147, 251, 0.08);
+            box-shadow: 0 10px 30px rgba(240, 147, 251, 0.15);
+        }
+
+        .week-card.completed[data-lang="biblico"] {
+            border-color: var(--primary-biblico);
+            background: rgba(19, 197, 161, 0.08);
+            box-shadow: 0 10px 30px rgba(19, 197, 161, 0.15);
+        }
+
+        .week-card:active {
+            transform: scale(0.98);
+        }
+
+        .checkbox {
+            flex-shrink: 0;
+            margin-top: 2px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .week-card.completed .checkbox {
+            border-color: var(--color-primary);
+            background: var(--color-primary);
+            color: white;
+            font-weight: bold;
+        }
+
+        .week-info {
+            flex: 1;
+        }
+
+        .week-title {
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .week-card.completed .week-title {
+            color: var(--color-primary);
+            text-decoration: line-through;
+        }
+
+        .week-details {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .week-date {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .vocab-badge {
+            font-size: 0.75rem;
+            background: var(--color-primary);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            margin-bottom: 30px;
+            font-size: 0.85rem;
+            opacity: 0.8;
+            padding-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .plan-selector {
+                gap: 8px;
+            }
+
+            .plan-btn {
+                padding: 12px;
+                font-size: 0.8rem;
+            }
+
+            .plan-btn .icon {
+                font-size: 1.4rem;
+                margin-bottom: 4px;
+            }
+
+            .stats-grid {
+                gap: 12px;
+            }
+
+            .stat-value {
+                font-size: 1.4rem;
+            }
+
+            .weeks-container {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .week-card {
+                padding: 14px;
+                gap: 10px;
+            }
+        }
+
+        .ingles { --color-primary: var(--primary-ingles); }
+        .aleman { --color-primary: var(--primary-aleman); }
+        .biblico { --color-primary: var(--primary-biblico); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Language & Bible Tracker</h1>
+            <p class="subtitle">Trackea tus planes en un solo lugar</p>
+        </header>
+
+        <div class="plan-selector">
+            <button class="plan-btn active ingles" onclick="selectPlan('ingles')">
+                <div class="icon">🇬🇧</div>
+                <div class="title">Inglés</div>
+                <div class="count" id="count-ingles">0/52</div>
+            </button>
+            <button class="plan-btn aleman" onclick="selectPlan('aleman')">
+                <div class="icon">🇩🇪</div>
+                <div class="title">Alemán</div>
+                <div class="count" id="count-aleman">0/52</div>
+            </button>
+            <button class="plan-btn biblico" onclick="selectPlan('biblico')">
+                <div class="icon">📖</div>
+                <div class="title">Bíblico</div>
+                <div class="count" id="count-biblico">0/52</div>
+            </button>
+        </div>
+
+        <div class="progress-card" id="progress-card">
+            <div class="stats-grid">
+                <div class="stat">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-label">Progreso</div>
+                    <div class="stat-value" id="progress-percent">0%</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">✓</div>
+                    <div class="stat-label">Completadas</div>
+                    <div class="stat-value" id="completed-count">0/52</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">🎯</div>
+                    <div class="stat-label">Meta</div>
+                    <div class="stat-value" id="goal-text">C1+</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill" style="width: 0%; background: linear-gradient(90deg, #667eea, #f093fb);"></div>
+            </div>
+            <div class="progress-text" id="progress-text">0 de 52 semanas completadas</div>
+        </div>
+
+        <div class="weeks-container" id="weeks-container"></div>
+
+        <footer>
+            <p>Haz clic en cada semana para marcarla como completada • Los datos se guardan automáticamente</p>
+        </footer>
+    </div>
+
+    <script>
+        const plansData = {
+            ingles: {
+                label: 'Inglés',
+                goal: 'C1+ Maestría',
+                weeks: [
+                    { week: 1, dates: "5-11 Abr", topic: "Daily Conversations", vocab: 70 },
+                    { week: 2, dates: "12-18 Abr", topic: "Present Perfect", vocab: 75 },
+                    { week: 3, dates: "19-25 Abr", topic: "Past Continuous", vocab: 70 },
+                    { week: 4, dates: "26-2 May", topic: "Describing People", vocab: 80 },
+                    { week: 5, dates: "3-9 May", topic: "Travel Stories", vocab: 75 },
+                    { week: 6, dates: "10-16 May", topic: "Conditional 1", vocab: 70 },
+                    { week: 7, dates: "17-23 May", topic: "Phrasal Verbs 1", vocab: 85 },
+                    { week: 8, dates: "24-30 May", topic: "Work & Career", vocab: 80 },
+                    { week: 9, dates: "31-6 Jun", topic: "News & Current", vocab: 75 },
+                    { week: 10, dates: "7-13 Jun", topic: "Movies & Culture", vocab: 80 },
+                    { week: 11, dates: "14-20 Jun", topic: "Advanced Listening", vocab: 75 },
+                    { week: 12, dates: "21-27 Jun", topic: "Speaking Fluency", vocab: 80 },
+                    { week: 13, dates: "28-4 Jul", topic: "Phase 1 Review", vocab: 75 },
+                    { week: 14, dates: "5-11 Jul", topic: "Advanced Grammar", vocab: 85 },
+                    { week: 15, dates: "12-18 Jul", topic: "Phrasal Verbs 2", vocab: 90 },
+                    { week: 16, dates: "19-25 Jul", topic: "British vs American", vocab: 80 },
+                    { week: 17, dates: "26-1 Ago", topic: "Essay Writing 1", vocab: 95 },
+                    { week: 18, dates: "2-7 Ago", topic: "Podcasts Intermediate", vocab: 85 },
+                    { week: 19, dates: "9-14 Ago", topic: "TED Talks", vocab: 90 },
+                    { week: 20, dates: "16-21 Ago", topic: "Argumentative Skills", vocab: 85 },
+                    { week: 21, dates: "23-28 Ago", topic: "Business English 1", vocab: 95 },
+                    { week: 22, dates: "30-4 Sep", topic: "Films & Series", vocab: 85 },
+                    { week: 23, dates: "6-11 Sep", topic: "Academic Vocab", vocab: 100 },
+                    { week: 24, dates: "13-18 Sep", topic: "Debate Basics", vocab: 90 },
+                    { week: 25, dates: "20-25 Sep", topic: "Essay Writing 2", vocab: 95 },
+                    { week: 26, dates: "27-2 Oct", topic: "News Analysis", vocab: 90 },
+                    { week: 27, dates: "3-9 Oct", topic: "Cultural Nuances", vocab: 85 },
+                    { week: 28, dates: "11-17 Oct", topic: "Phase 2 Review", vocab: 85 },
+                    { week: 29, dates: "18-24 Oct", topic: "Literature Classics", vocab: 110 },
+                    { week: 30, dates: "25-31 Oct", topic: "Academic Vocabulary", vocab: 120 },
+                    { week: 31, dates: "1-7 Nov", topic: "Podcasts Deep Dive", vocab: 100 },
+                    { week: 32, dates: "8-14 Nov", topic: "Formal Debate", vocab: 95 },
+                    { week: 33, dates: "15-21 Nov", topic: "Native Accents", vocab: 90 },
+                    { week: 34, dates: "22-28 Nov", topic: "Creative Writing", vocab: 105 },
+                    { week: 35, dates: "29-5 Dic", topic: "Humor & Irony", vocab: 100 },
+                    { week: 36, dates: "6-12 Dic", topic: "University Lectures", vocab: 120 },
+                    { week: 37, dates: "13-19 Dic", topic: "Academic Papers", vocab: 110 },
+                    { week: 38, dates: "20-26 Dic", topic: "Integration Topics", vocab: 105 },
+                    { week: 39, dates: "27-2 Ene", topic: "Mock Exam CAE", vocab: 100 },
+                    { week: 40, dates: "3-9 Ene", topic: "Phase 3 Review", vocab: 100 },
+                    { week: 41, dates: "10-16 Ene", topic: "Specialized Fields 1", vocab: 120 },
+                    { week: 42, dates: "17-23 Ene", topic: "Philosophy & Ethics", vocab: 125 },
+                    { week: 43, dates: "24-30 Ene", topic: "Political Discourse", vocab: 120 },
+                    { week: 44, dates: "31-6 Feb", topic: "Scientific Papers", vocab: 130 },
+                    { week: 45, dates: "7-13 Feb", topic: "Expert Podcasts", vocab: 115 },
+                    { week: 46, dates: "14-20 Feb", topic: "Documentary Analysis", vocab: 120 },
+                    { week: 47, dates: "21-27 Feb", topic: "Idiomatic Mastery", vocab: 130 },
+                    { week: 48, dates: "28-6 Mar", topic: "Specialized Fields 2", vocab: 125 },
+                    { week: 49, dates: "7-13 Mar", topic: "Cultural Expertise", vocab: 120 },
+                    { week: 50, dates: "14-20 Mar", topic: "Expert Writing", vocab: 125 },
+                    { week: 51, dates: "21-27 Mar", topic: "Native Mastery", vocab: 130 },
+                    { week: 52, dates: "28-5 Abr", topic: "Final Consolidation 🎉", vocab: 125 }
+                ]
+            },
+            aleman: {
+                label: 'Alemán',
+                goal: 'B2 Intermedio',
+                weeks: [
+                    { week: 1, dates: "5-10 Abr", topic: "Alfabeto + Saludos", vocab: 30 },
+                    { week: 2, dates: "12-17 Abr", topic: "Presentaciones 1", vocab: 25 },
+                    { week: 3, dates: "19-24 Abr", topic: "Presentaciones 2", vocab: 25 },
+                    { week: 4, dates: "26-1 May", topic: "Presente 1", vocab: 20 },
+                    { week: 5, dates: "3-8 May", topic: "Presente 2", vocab: 20 },
+                    { week: 6, dates: "10-15 May", topic: "Familia + Casa", vocab: 30 },
+                    { week: 7, dates: "17-22 May", topic: "Números + Hora", vocab: 25 },
+                    { week: 8, dates: "24-29 May", topic: "Comida básica", vocab: 25 },
+                    { week: 9, dates: "31-5 Jun", topic: "Colores + Ropa", vocab: 25 },
+                    { week: 10, dates: "7-12 Jun", topic: "Repaso A1", vocab: 30 },
+                    { week: 11, dates: "14-20 Jun", topic: "Géneros + Artículos", vocab: 20 },
+                    { week: 12, dates: "21-27 Jun", topic: "Preposiciones básicas", vocab: 20 },
+                    { week: 13, dates: "28-4 Jul", topic: "Plurales", vocab: 20 },
+                    { week: 14, dates: "5-10 Jul", topic: "Acusativo 1", vocab: 20 },
+                    { week: 15, dates: "12-17 Jul", topic: "Acusativo 2", vocab: 20 },
+                    { week: 16, dates: "19-24 Jul", topic: "Dativo básico", vocab: 20 },
+                    { week: 17, dates: "26-31 Jul", topic: "Adjetivos básicos", vocab: 25 },
+                    { week: 18, dates: "2-7 Ago", topic: "Negación + Preguntas", vocab: 20 },
+                    { week: 19, dates: "9-14 Ago", topic: "Verb. modales (können)", vocab: 20 },
+                    { week: 20, dates: "16-21 Ago", topic: "Repaso A1+", vocab: 25 },
+                    { week: 21, dates: "23-28 Ago", topic: "Perfekt regulares", vocab: 25 },
+                    { week: 22, dates: "30-4 Sep", topic: "Perfekt irregulares", vocab: 25 },
+                    { week: 23, dates: "6-11 Sep", topic: "Pretérito (Präteritum)", vocab: 25 },
+                    { week: 24, dates: "13-18 Sep", topic: "Preposiciones dativas", vocab: 20 },
+                    { week: 25, dates: "20-25 Sep", topic: "Genitivo", vocab: 20 },
+                    { week: 26, dates: "27-2 Oct", topic: "Comparativos", vocab: 25 },
+                    { week: 27, dates: "3-9 Oct", topic: "Repaso A2", vocab: 30 },
+                    { week: 28, dates: "10-15 Oct", topic: "Subjuntivo básico", vocab: 25 },
+                    { week: 29, dates: "17-22 Oct", topic: "Oraciones condicionales", vocab: 25 },
+                    { week: 30, dates: "24-29 Oct", topic: "Conectores textuales", vocab: 25 },
+                    { week: 31, dates: "31-5 Nov", topic: "Redacción básica", vocab: 30 },
+                    { week: 32, dates: "7-12 Nov", topic: "Voz pasiva", vocab: 25 },
+                    { week: 33, dates: "14-19 Nov", topic: "Infinitivos 1", vocab: 20 },
+                    { week: 34, dates: "21-26 Nov", topic: "Infinitivos 2", vocab: 20 },
+                    { week: 35, dates: "28-3 Dic", topic: "Participios", vocab: 25 },
+                    { week: 36, dates: "5-10 Dic", topic: "Oraciones relativas", vocab: 25 },
+                    { week: 37, dates: "12-17 Dic", topic: "Repaso B1", vocab: 35 },
+                    { week: 38, dates: "19-24 Dic", topic: "Condicionales avanzadas", vocab: 25 },
+                    { week: 39, dates: "26-31 Dic", topic: "Estilo indirecto", vocab: 25 },
+                    { week: 40, dates: "2-7 Ene", topic: "Modales avanzados", vocab: 25 },
+                    { week: 41, dates: "9-14 Ene", topic: "Vocabulario negocios 1", vocab: 40 },
+                    { week: 42, dates: "16-21 Ene", topic: "Vocabulario negocios 2", vocab: 40 },
+                    { week: 43, dates: "23-28 Ene", topic: "Presentaciones formales", vocab: 30 },
+                    { week: 44, dates: "30-4 Feb", topic: "Argumentación", vocab: 30 },
+                    { week: 45, dates: "6-11 Feb", topic: "Análisis de textos", vocab: 35 },
+                    { week: 46, dates: "13-18 Feb", topic: "Escritura académica", vocab: 40 },
+                    { week: 47, dates: "20-25 Feb", topic: "Películas & medios", vocab: 30 },
+                    { week: 48, dates: "27-4 Mar", topic: "Literatura alemana", vocab: 40 },
+                    { week: 49, dates: "6-11 Mar", topic: "Temas de actualidad", vocab: 35 },
+                    { week: 50, dates: "13-18 Mar", topic: "Debates & diálogos", vocab: 30 },
+                    { week: 51, dates: "20-25 Mar", topic: "Repaso B2", vocab: 45 },
+                    { week: 52, dates: "27-1 Abr", topic: "Master Review 🎓", vocab: 50 }
+                ]
+            },
+            biblico: {
+                label: 'Bíblico',
+                goal: '52 semanas',
+                weeks: [
+                    { week: 1, dates: "5-11 Abr", topic: "Génesis 1-5", vocab: 40 },
+                    { week: 2, dates: "12-18 Abr", topic: "Génesis 6-10", vocab: 35 },
+                    { week: 3, dates: "19-25 Abr", topic: "Génesis 11-15", vocab: 40 },
+                    { week: 4, dates: "26-2 May", topic: "Génesis 16-20", vocab: 40 },
+                    { week: 5, dates: "3-9 May", topic: "Génesis 21-25", vocab: 35 },
+                    { week: 6, dates: "10-16 May", topic: "Génesis 26-30", vocab: 40 },
+                    { week: 7, dates: "17-23 May", topic: "Génesis 31-35", vocab: 40 },
+                    { week: 8, dates: "24-30 May", topic: "Génesis 36-40", vocab: 35 },
+                    { week: 9, dates: "31-6 Jun", topic: "Génesis 41-45", vocab: 40 },
+                    { week: 10, dates: "7-13 Jun", topic: "Génesis 46-50 + Éxodo 1-2", vocab: 40 },
+                    { week: 11, dates: "14-20 Jun", topic: "Éxodo 3-7", vocab: 40 },
+                    { week: 12, dates: "21-27 Jun", topic: "Éxodo 8-12", vocab: 40 },
+                    { week: 13, dates: "28-4 Jul", topic: "Éxodo 13-17", vocab: 40 },
+                    { week: 14, dates: "5-11 Jul", topic: "Éxodo 18-22", vocab: 40 },
+                    { week: 15, dates: "12-18 Jul", topic: "Éxodo 23-27", vocab: 40 },
+                    { week: 16, dates: "19-25 Jul", topic: "Éxodo 28-32", vocab: 40 },
+                    { week: 17, dates: "26-1 Ago", topic: "Éxodo 33-37 + Levítico 1", vocab: 40 },
+                    { week: 18, dates: "2-7 Ago", topic: "Levítico 2-6", vocab: 40 },
+                    { week: 19, dates: "9-14 Ago", topic: "Levítico 7-11", vocab: 40 },
+                    { week: 20, dates: "16-21 Ago", topic: "Levítico 12-16", vocab: 40 },
+                    { week: 21, dates: "23-28 Ago", topic: "Levítico 17-21", vocab: 40 },
+                    { week: 22, dates: "30-4 Sep", topic: "Levítico 22-26 + Números 1", vocab: 40 },
+                    { week: 23, dates: "6-11 Sep", topic: "Números 2-6", vocab: 40 },
+                    { week: 24, dates: "13-18 Sep", topic: "Números 7-11", vocab: 40 },
+                    { week: 25, dates: "20-25 Sep", topic: "Números 12-16", vocab: 40 },
+                    { week: 26, dates: "27-2 Oct", topic: "Números 17-21", vocab: 40 },
+                    { week: 27, dates: "3-9 Oct", topic: "Números 22-26", vocab: 40 },
+                    { week: 28, dates: "10-15 Oct", topic: "Números 27-36 + Deuteronomio 1", vocab: 40 },
+                    { week: 29, dates: "17-22 Oct", topic: "Deuteronomio 2-6", vocab: 40 },
+                    { week: 30, dates: "24-29 Oct", topic: "Deuteronomio 7-11", vocab: 40 },
+                    { week: 31, dates: "31-5 Nov", topic: "Deuteronomio 12-16", vocab: 40 },
+                    { week: 32, dates: "7-12 Nov", topic: "Deuteronomio 17-21", vocab: 40 },
+                    { week: 33, dates: "14-19 Nov", topic: "Deuteronomio 22-26", vocab: 40 },
+                    { week: 34, dates: "21-26 Nov", topic: "Deuteronomio 27-34 + Josué 1", vocab: 40 },
+                    { week: 35, dates: "28-3 Dic", topic: "Josué 2-6", vocab: 40 },
+                    { week: 36, dates: "5-10 Dic", topic: "Josué 7-11", vocab: 40 },
+                    { week: 37, dates: "12-17 Dic", topic: "Josué 12-16", vocab: 40 },
+                    { week: 38, dates: "19-24 Dic", topic: "Josué 17-21 + Jueces 1", vocab: 40 },
+                    { week: 39, dates: "26-31 Dic", topic: "Jueces 2-6", vocab: 40 },
+                    { week: 40, dates: "2-7 Ene", topic: "Jueces 7-11", vocab: 40 },
+                    { week: 41, dates: "9-14 Ene", topic: "Jueces 12-16 + Rut 1-4", vocab: 40 },
+                    { week: 42, dates: "16-21 Ene", topic: "1 Samuel 1-5", vocab: 40 },
+                    { week: 43, dates: "23-28 Ene", topic: "1 Samuel 6-10", vocab: 40 },
+                    { week: 44, dates: "30-4 Feb", topic: "1 Samuel 11-15", vocab: 40 },
+                    { week: 45, dates: "6-11 Feb", topic: "1 Samuel 16-20", vocab: 40 },
+                    { week: 46, dates: "13-18 Feb", topic: "1 Samuel 21-25 + 26-31", vocab: 40 },
+                    { week: 47, dates: "20-25 Feb", topic: "2 Samuel 1-5", vocab: 40 },
+                    { week: 48, dates: "27-4 Mar", topic: "2 Samuel 6-10", vocab: 40 },
+                    { week: 49, dates: "6-11 Mar", topic: "2 Samuel 11-15", vocab: 40 },
+                    { week: 50, dates: "13-18 Mar", topic: "2 Samuel 16-20 + 21-24", vocab: 40 },
+                    { week: 51, dates: "20-25 Mar", topic: "Salmos selectos + Proverbios", vocab: 50 },
+                    { week: 52, dates: "27-1 Abr", topic: "Repaso & Reflexión Final 🙏", vocab: 60 }
+                ]
+            }
+        };
+
+        let currentPlan = 'ingles';
+        let planStates = {
+            ingles: {},
+            aleman: {},
+            biblico: {}
+        };
+
+        // Cargar datos guardados del localStorage
+        function loadData() {
+            const saved = localStorage.getItem('languageTrackerData');
+            if (saved) {
+                planStates = JSON.parse(saved);
+            }
+            // Inicializar semanas no guardadas
+            Object.keys(plansData).forEach(lang => {
+                plansData[lang].weeks.forEach((week, idx) => {
+                    if (!planStates[lang][idx]) {
+                        planStates[lang][idx] = false;
+                    }
+                });
+            });
+        }
+
+        // Guardar datos
+        function saveData() {
+            localStorage.setItem('languageTrackerData', JSON.stringify(planStates));
+        }
+
+        function selectPlan(plan) {
+            currentPlan = plan;
+            
+            // Actualizar botones
+            document.querySelectorAll('.plan-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.closest('.plan-btn').classList.add('active');
+            
+            renderWeeks();
+            updateProgress();
+        }
+
+        function toggleWeek(lang, weekIdx) {
+            planStates[lang][weekIdx] = !planStates[lang][weekIdx];
+            saveData();
+            updateProgress();
+            renderWeeks();
+        }
+
+        function renderWeeks() {
+            const container = document.getElementById('weeks-container');
+            const plan = plansData[currentPlan];
+            
+            container.innerHTML = plan.weeks.map((week, idx) => {
+                const isCompleted = planStates[currentPlan][idx] || false;
+                return `
+                    <div class="week-card ${isCompleted ? 'completed' : ''} ${currentPlan}" data-lang="${currentPlan}" onclick="toggleWeek('${currentPlan}', ${idx})">
+                        <div class="checkbox">${isCompleted ? '✓' : ''}</div>
+                        <div class="week-info">
+                            <div class="week-title">Semana ${week.week}: ${week.topic}</div>
+                            <div class="week-details">
+                                <span class="week-date">📅 ${week.dates}</span>
+                                ${week.vocab > 0 ? `<span class="vocab-badge">+${week.vocab} palabras</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateProgress() {
+            const plan = plansData[currentPlan];
+            const total = plan.weeks.length;
+            const completed = Object.values(planStates[currentPlan]).filter(v => v).length;
+            const percent = Math.round((completed / total) * 100);
+
+            document.getElementById('progress-percent').textContent = percent + '%';
+            document.getElementById('completed-count').textContent = completed + '/' + total;
+            document.getElementById('progress-text').textContent = completed + ' de ' + total + ' semanas completadas';
+            document.getElementById('goal-text').textContent = plan.goal;
+            document.getElementById('progress-fill').style.width = percent + '%';
+            
+            // Actualizar colores
+            const colors = { ingles: '#667eea', aleman: '#f093fb', biblico: '#13c5a1' };
+            document.getElementById('progress-fill').style.background = `linear-gradient(90deg, ${colors[currentPlan]}, #f093fb)`;
+
+            // Actualizar conteos en botones
+            ['ingles', 'aleman', 'biblico'].forEach(lang => {
+                const langTotal = plansData[lang].weeks.length;
+                const langCompleted = Object.values(planStates[lang]).filter(v => v).length;
+                document.getElementById('count-' + lang).textContent = langCompleted + '/' + langTotal;
+            });
+        }
+
+        // Inicializar
+        loadData();
+        renderWeeks();
+        updateProgress();
+
+        // Seleccionar primer plan
+        document.querySelector('.plan-btn.ingles').classList.add('active');
+    </script>
+</body>
+</html>
